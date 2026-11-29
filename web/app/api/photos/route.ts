@@ -11,7 +11,9 @@
 //
 // Photos whose plant never got its job (the phone died, the page closed)
 // belong to neither a job nor a plant. Each upload first clears those more
-// than a day old; a sweep that fails never fails the upload.
+// than a day old; a sweep that fails never fails the upload. A photo sent
+// from Immich (#133) is job-less and plant-less on purpose, until someone
+// sorts it on /unsorted, so the sweep takes only photos with no source.
 
 import type { DatabaseSync } from "node:sqlite";
 import { openReadWrite } from "@/lib/db";
@@ -58,7 +60,7 @@ async function sweepStrays(db: DatabaseSync): Promise<void> {
     const stray = db
       .prepare(
         `DELETE FROM photos
-          WHERE job_id IS NULL AND specimen_id IS NULL
+          WHERE job_id IS NULL AND specimen_id IS NULL AND source IS NULL
             AND uploaded_at < strftime('%Y-%m-%dT%H:%M:%fZ', 'now', '-1 day')
           RETURNING path`,
       )

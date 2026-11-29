@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { barTwelfths, familyTally, generaShown, localDay, recentSpecies, spotlightPick } from "./dashboard";
+import { barTwelfths, familyTally, generaShown, localDay, recentSpecies, spotlightPick, unsortedLabel } from "./dashboard";
 import type { SpeciesListRow } from "./species-page";
 
 function row(id: number, over: Partial<SpeciesListRow> = {}): SpeciesListRow {
@@ -194,5 +194,12 @@ describe("localDay", () => {
   it("turns at local midnight", () => {
     expect(localDay(new Date(2026, 10, 4, 23, 59))).toBe(localDay(new Date(2026, 10, 4, 0, 0)));
     expect(localDay(new Date(2026, 10, 5, 0, 0))).toBe(localDay(new Date(2026, 10, 4, 0, 0)) + 1);
+  });
+});
+
+describe("unsortedLabel", () => {
+  it("counts the photos waiting to be sorted", () => {
+    expect(unsortedLabel(1)).toBe("1 photo from Immich to sort");
+    expect(unsortedLabel(4)).toBe("4 photos from Immich to sort");
   });
 });
