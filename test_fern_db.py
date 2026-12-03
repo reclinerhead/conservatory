@@ -187,7 +187,7 @@ def test_v7_drops_the_nickname_keeping_every_plant(tmp_path, monkeypatch):
 
 def test_a_fresh_database_has_no_nickname(tmp_path):
     conn = db.connect(tmp_path / "c.db")
-    assert db.current_version(conn) == db.LATEST_VERSION == 13
+    assert db.current_version(conn) == db.LATEST_VERSION == 14
     assert "nickname" not in {r["name"] for r in conn.execute("PRAGMA table_info(specimens)")}
 
 
@@ -369,3 +369,37 @@ def test_a_deleted_check_leaves_its_todos_and_a_deleted_plant_takes_them(tmp_pat
     assert [tuple(r) for r in conn.execute("SELECT specimen_id, health_check_id, finding_index, seen FROM todos")] == [(1, None, 0, "Pebbles")]
     conn.execute("DELETE FROM specimens WHERE id = 1")
     assert conn.execute("SELECT COUNT(*) FROM todos").fetchone()[0] == 0
+
+
+def test_v14_adds_a_photos_source_over_a_v13_database_once(tmp_path, monkeypatch):
+    steps = db.MIGRATIONS
+    monkeypatch.setattr(db, "MIGRATIONS", steps[:12])
+    conn = db.connect(tmp_path / "c.db")
+    assert db.current_version(conn) == 13
+    conn.execute("INSERT INTO photos (path) VALUES ('photos/2026/11/a.jpg')")
+    conn.commit()
+    monkeypatch.setattr(db, "MIGRATIONS", steps[:13])
+    assert db.apply_schema(conn) == 14
+    # A photo uploaded before the step has no source: it came from this app.
+    assert tuple(conn.execute("SELECT source, source_ref FROM photos").fetchone()) == (None, None)
+    index = conn.execute("SELECT sql FROM sqlite_master WHERE type = 'index' AND name = 'photos_source_ref'").fetchone()
+    assert index is not None and "UNIQUE" in index["sql"]
+    # A second apply is a no-op: the ALTER would fail if it ran again.
+    assert db.apply_schema(conn) == 14
+
+
+def test_an_immich_asset_is_one_photo(tmp_path):
+    conn = db.connect(tmp_path / "c.db")
+    sent = "INSERT INTO photos (path, source, source_ref) VALUES (?, ?, ?)"
+    conn.execute(sent, ("photos/2026/11/a.jpg", "immich", "asset-1"))
+    conn.execute(sent, ("photos/2026/11/b.jpg", "immich", "asset-2"))  # another asset
+    try:
+        conn.execute(sent, ("photos/2026/11/c.jpg", "immich", "asset-1"))
+    except sqlite3.IntegrityError:
+        pass
+    else:
+        raise AssertionError("the same Immich asset was stored twice")
+    # Uploads carry no source and are not held to it.
+    conn.execute("INSERT INTO photos (path) VALUES ('photos/2026/11/d.jpg')")
+    conn.execute("INSERT INTO photos (path) VALUES ('photos/2026/11/e.jpg')")
+    assert conn.execute("SELECT COUNT(*) FROM photos").fetchone()[0] == 4

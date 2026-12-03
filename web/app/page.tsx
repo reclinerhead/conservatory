@@ -6,8 +6,9 @@ import { BlankTile, GridSearch, SortSelect, SpeciesGrid } from "@/components/spe
 import { Term } from "@/components/term";
 import { LeafMark } from "@/components/topbar";
 import { cardNames, dayLabel, displayName, speciesLabel, TILE_TINTS } from "@/lib/collection";
-import { barTwelfths, familyTally, generaShown, recentSpecies, spotlightPick } from "@/lib/dashboard";
+import { barTwelfths, familyTally, generaShown, recentSpecies, spotlightPick, unsortedLabel } from "@/lib/dashboard";
 import { collectionCounts, waitingThumbs } from "@/lib/db";
+import { intakeConfig, unsortedCount } from "@/lib/intake";
 import { withReadDb } from "@/lib/jobs";
 import { thumbPathFor } from "@/lib/photos";
 import { count, ledgerEntries, waitingDetail, waitingLabel } from "@/lib/ledger";
@@ -39,6 +40,10 @@ export default async function Home() {
   const ledger = ledgerEntries(counts);
   const waiting = counts.waiting;
   const thumbs = waitingThumbs(3);
+  // Photos sent from Immich and not sorted into plants yet (#133). Where
+  // intake is not configured (a station) the line is not drawn at all.
+  const intake = intakeConfig(process.env) !== null;
+  const unsorted = intake ? withReadDb(unsortedCount, 0) : 0;
   const rows = withReadDb(speciesList, []);
   const todos = pendingTodos(withReadDb(readTodos, []));
   const todoRows = latestPending(todos);
@@ -87,6 +92,18 @@ export default async function Home() {
           Name them
         </Link>
       </section>
+      {/* Its sibling line (#133): photos sent from Immich, to be sorted into
+          plants. Its room is kept whenever intake is on, so the first photo
+          to arrive moves nothing; the negative margin tucks it under the strip. */}
+      {intake ? (
+        <p aria-hidden={unsorted === 0} className="-mt-2 flex h-6 items-center px-2.5 text-meta sm:-mt-5 sm:px-5">
+          {unsorted > 0 ? (
+            <Link href="/unsorted" className="font-semibold tabular-nums">
+              {unsortedLabel(unsorted)}
+            </Link>
+          ) : null}
+        </p>
+      ) : null}
 
       <div className="flex flex-wrap items-start gap-7">
         {/* Life list */}

@@ -9,6 +9,11 @@
 import { taxonKey } from "./relatives";
 import { speciesTitle, type SpeciesListRow } from "./species-page";
 
+/** The home page's line under the pending strip (#133): "4 photos from Immich to sort". */
+export function unsortedLabel(n: number): string {
+  return `${n} ${n === 1 ? "photo" : "photos"} from Immich to sort`;
+}
+
 const byText = (a: string, b: string) => a.localeCompare(b, "en", { sensitivity: "base" });
 
 /**

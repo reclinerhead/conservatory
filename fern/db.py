@@ -242,6 +242,21 @@ MIGRATIONS: list[tuple[int, str] | tuple[int, str, str]] = [
         ALTER TABLE health_checks ADD COLUMN not_applicable TEXT;
         """,
     ),
+    # v14 (#133): where a photo came from when it was not uploaded from this
+    # app. source is NULL for an upload and 'immich' for a photo sent from
+    # Immich by its tag workflow; source_ref is the Immich asset id. The unique
+    # index makes one asset one photo however many times its workflow fires
+    # (it fires on every tag added to the asset). Such a photo waits, with no
+    # job and no plant, until a person sorts it into a plant on /unsorted.
+    # Fern only adds the columns; the web app writes them.
+    (
+        14,
+        """
+        ALTER TABLE photos ADD COLUMN source TEXT;      -- NULL: uploaded here; 'immich': sent from Immich
+        ALTER TABLE photos ADD COLUMN source_ref TEXT;  -- the id over there (the Immich asset id)
+        CREATE UNIQUE INDEX photos_source_ref ON photos (source, source_ref) WHERE source IS NOT NULL;
+        """,
+    ),
 ]
 
 LATEST_VERSION = MIGRATIONS[-1][0] if MIGRATIONS else BASELINE_VERSION
