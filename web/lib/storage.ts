@@ -1,7 +1,8 @@
 // Writing an uploaded photo to the data directory. Server only; used by
 // POST /api/photos (a photo of the plant being sent), POST /api/jobs/[id]/photos
 // (another photo of the same plant) and POST /api/plants/[id]/photos (a photo
-// straight onto a plant).
+// straight onto a plant), and by the Garden planner's photo route, which
+// files under garden/ instead (#136).
 
 import { mkdir, unlink, writeFile } from "node:fs/promises";
 import path from "node:path";
@@ -21,9 +22,9 @@ export function checkUpload(form: FormData): UploadCheck {
   return { ok: true, file };
 }
 
-/** Write the file under photos/yyyy/mm/<uuid>.<ext>; returns the relative path. */
-export async function storeUpload(file: Blob, now = new Date()): Promise<string> {
-  const rel = relPathFor(crypto.randomUUID(), extForMime(file.type), now);
+/** Write the file under photos/yyyy/mm/<uuid>.<ext> (or garden/, for the planner); returns the relative path. */
+export async function storeUpload(file: Blob, now = new Date(), root: "photos" | "garden" = "photos"): Promise<string> {
+  const rel = relPathFor(crypto.randomUUID(), extForMime(file.type), now, root);
   const abs = path.join(dataDir(), rel);
   await mkdir(path.dirname(abs), { recursive: true });
   await writeFile(abs, new Uint8Array(await file.arrayBuffer()));

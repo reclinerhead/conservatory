@@ -5,6 +5,7 @@ describe("relPathFor", () => {
   it("files by upload year and month in UTC", () => {
     expect(relPathFor("abc", "jpg", new Date("2026-10-31T23:30:00Z"))).toBe("photos/2026/10/abc.jpg");
     expect(relPathFor("abc", "heic", new Date("2026-01-05T00:00:00Z"))).toBe("photos/2026/01/abc.heic");
+    expect(relPathFor("abc", "jpg", new Date("2026-12-03T10:00:00Z"), "garden")).toBe("garden/2026/12/abc.jpg");
   });
 });
 
@@ -53,6 +54,10 @@ describe("mediaRelPath", () => {
   it("accepts exactly the shape relPathFor writes", () => {
     expect(mediaRelPath(["photos", "2026", "10", "abc.jpg"])).toBe("photos/2026/10/abc.jpg");
     expect(mediaRelPath(["photos", "2026", "10", "abc.thumb.jpg"])).toBe("photos/2026/10/abc.thumb.jpg");
+    expect(mediaRelPath(["garden", "2026", "12", "abc.jpg"])).toBe("garden/2026/12/abc.jpg");
+    expect(mediaRelPath(["garden", "2026", "12", "abc.thumb.jpg"])).toBe("garden/2026/12/abc.thumb.jpg");
+    expect(mediaRelPath(["garden", "2026", "abc.jpg"])).toBeNull();
+    expect(mediaRelPath(["garden", "..", "12", "abc.jpg"])).toBeNull();
   });
   it("refuses anything else", () => {
     expect(mediaRelPath(["photos", "2026", "abc.jpg"])).toBeNull();

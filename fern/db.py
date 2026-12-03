@@ -242,6 +242,64 @@ MIGRATIONS: list[tuple[int, str] | tuple[int, str, str]] = [
         ALTER TABLE health_checks ADD COLUMN not_applicable TEXT;
         """,
     ),
+    # v14 (#136): the Garden planner. A spot is a place the gardener wants to
+    # plan: a name, photos of it, where in the photo the bed is, and the plants
+    # they would put there. A picture is one painting of that plan on the
+    # spot's chosen photo: the web app inserts it queued with a snapshot of the
+    # plan, and Fern paints one per idle tick and writes the file or the reason
+    # it failed on the same row (fern/paint.py). The web app writes every other
+    # row. Planner photos are their own table on purpose: they are never a
+    # plant's photos and never appear in the collection. Everything goes with
+    # its spot. A photo's width and height are what the page reserves the
+    # picture's frame from; NULL when the browser could not read them.
+    (
+        14,
+        """
+        CREATE TABLE garden_spots (
+          id          INTEGER PRIMARY KEY AUTOINCREMENT,
+          name        TEXT    NOT NULL DEFAULT '',
+          description TEXT    NOT NULL DEFAULT '',   -- where in the photo the bed is, in the owner's words
+          photo_id    INTEGER REFERENCES garden_photos(id) ON DELETE SET NULL,  -- the chosen photo: pictures are painted on it
+          created_at  TEXT    NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))
+        );
+        CREATE TABLE garden_photos (
+          id          INTEGER PRIMARY KEY AUTOINCREMENT,
+          spot_id     INTEGER NOT NULL REFERENCES garden_spots(id) ON DELETE CASCADE,
+          file        TEXT    NOT NULL,              -- garden/yyyy/mm/<uuid>.<ext>, relative to CONSERVATORY_DATA
+          width       INTEGER,                       -- as stored, in pixels; NULL when not known
+          height      INTEGER,
+          taken_at    TEXT,
+          uploaded_at TEXT    NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))
+        );
+        CREATE INDEX garden_photos_spot ON garden_photos (spot_id, id);
+        CREATE TABLE garden_plants (
+          id          INTEGER PRIMARY KEY AUTOINCREMENT,
+          spot_id     INTEGER NOT NULL REFERENCES garden_spots(id) ON DELETE CASCADE,
+          plant_key   TEXT,                          -- the garden plant list's key; NULL for a plant typed by hand
+          name        TEXT    NOT NULL,
+          note        TEXT,                          -- where it goes, or what colours; NULL when not said
+          position    INTEGER NOT NULL               -- its place in the plan, from 0
+        );
+        CREATE INDEX garden_plants_spot ON garden_plants (spot_id, position);
+        CREATE TABLE garden_pictures (
+          id             INTEGER PRIMARY KEY AUTOINCREMENT,
+          spot_id        INTEGER NOT NULL REFERENCES garden_spots(id) ON DELETE CASCADE,
+          photo_id       INTEGER REFERENCES garden_photos(id) ON DELETE SET NULL,  -- the photo it is painted on
+          state          TEXT    NOT NULL DEFAULT 'queued'
+                                 CHECK (state IN ('queued', 'running', 'done', 'failed')),
+          plan           TEXT    NOT NULL,           -- JSON: the plan as it was when the button was pressed
+          file           TEXT,                       -- garden/yyyy/mm/<uuid>.jpg once done
+          model          TEXT,                       -- the gateway model slug that painted it
+          prompt_version INTEGER,                    -- fern/prompts/garden_picture.md's version
+          cost           REAL,                       -- what the gateway said it cost, in dollars; NULL when it did not say
+          error          TEXT,                       -- why it failed, else NULL
+          created_at     TEXT    NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')),
+          finished_at    TEXT
+        );
+        CREATE INDEX garden_pictures_spot ON garden_pictures (spot_id, id);
+        CREATE INDEX garden_pictures_state ON garden_pictures (state, id);
+        """,
+    ),
 ]
 
 LATEST_VERSION = MIGRATIONS[-1][0] if MIGRATIONS else BASELINE_VERSION

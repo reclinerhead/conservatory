@@ -289,17 +289,17 @@ generated per specimen and link to its page.
 
 **Top bar** (every page, white, hairline bottom border): leaf mark + "The
 Conservatory" in Fraunces 24 · a nav pill for each page that exists
-(Collection, Tags, To-do; active = `sage-2` fill; Collection is lit on the species
+(Collection, Tags, To-do, Planner; active = `sage-2` fill; Collection is lit on the species
 and plant pages it leads to; To-do is followed by the number still to do,
 400 weight at 80 % opacity, zero included) · primary "Add a plant" with camera icon on the
 right. One row at every width, never wrapping: on a phone the wordmark is
-the leaf alone, the button says "Add" and the pills are 13 px with 8 px
-side padding. On a station, where the Conservatory shares its origin with a
+the leaf alone, the button says "Add", the pills are 13 px with 6 px
+side padding and To-do's number is kept for screen readers alone. On a station, where the Conservatory shares its origin with a
 launcher at `/`, the bar starts with **Home**: a soft pill, 44 px, a house
 line icon and the word "Home", the way back to the launcher. The word shows
 from `lg` up and is kept for screen readers below it, and the wordmark is
 the leaf alone below `lg` there. On a phone Home takes the leaf's place and
-the pills and Add have 6 px and 12 px side padding, so the row is still one
+the pills and Add have 4 px and 10 px side padding, so the row is still one
 row at 360 px. Anywhere else there is no Home pill and nothing changes. The mockups still draw the search
 and three later pills in the bar; the search is the life list's, and a pill
 is drawn when its page exists.
@@ -365,6 +365,39 @@ cards, which are species tiles, not specimen cards), top to bottom:
    - Side: Taxonomy (GBIF ranks + the owner's cultivar, with the Pl@ntNet
      confidence and a "Change" link) · Recent events (dot timeline; bloom
      events in `bloom-accent`) · Right now in zone N · Pot tags.
+
+**Garden planner** (`mockups/garden-planner.html`; the sun chips, the
+heads-up and the suggestions it draws are #137's)
+
+1. Heading and one lead sentence, then a chip per spot and "New spot" (with a
+   plus), the open one `chip-on`.
+2. Two cards that wrap. Left, up to 480 px: three numbered steps, each a
+   Fraunces numeral in a 32 px sage disc beside a 22 px heading, divided by
+   `sage` hairlines. They are numbered because they are a sequence.
+   - **The spot**: its name; its photos as 96 px tiles (the chosen one ringed
+     in moss with a check, the last tile a dashed "Add a photo"); where in the
+     photo the bed is, a textarea with its count.
+   - **What to plant**: the picker (the Location list's recipe; rows are the
+     common name, the italic binomial and a "Yours" tag), then the plan: a
+     56 px thumb or tinted leaf tile, the name over the binomial, a kind tag
+     and a sun tag (the sun tag wears `sun` and `sun-ink`), each with its info
+     mark, the height and bloom in meta, a compact ghost Remove, and one
+     full-width optional field.
+   - **See it**: the primary "Paint the picture", full width and 52 px, with
+     three reserved lines under it for what is still needed or what the route
+     answered.
+3. Right, the picture card: "<Spot>, in summer" with Today and Planted chips;
+   the **frame**, which is the photo whole at its own proportions with a 22 px
+   radius. This is the one place a photo is not cropped to a square, because
+   the point is the place as it is. A dark pill caption sits at its lower
+   left. The wait is a `ground` veil over the photo with the swaying leaf in a
+   44 px disc and a phrase; the picture dissolves in over one second. Then
+   "Paint it again" (soft), "See it full size" (ghost) and a two-tap delete;
+   every picture of the spot as a film strip; and one fixed meta line saying
+   it is a model's painting, not a promise.
+
+On a phone the steps come first and the picture card follows; pressing the
+button scrolls the frame into view.
 
 ## 6. Responsive
 

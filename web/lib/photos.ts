@@ -21,11 +21,14 @@ export function extForMime(mime: string | null | undefined): string {
   return EXT_BY_MIME[(mime ?? "").toLowerCase()] ?? "jpg";
 }
 
-/** photos/2026/10/<id>.jpg, relative to CONSERVATORY_DATA. Dated by upload, not by EXIF, so a folder is never surprising. */
-export function relPathFor(id: string, ext: string, uploadedAt: Date): string {
+/**
+ * photos/2026/10/<id>.jpg, relative to CONSERVATORY_DATA. Dated by upload, not by EXIF, so a folder is never surprising.
+ * The Garden planner's photos (#136) are filed the same way under garden/, apart from the plants' photos.
+ */
+export function relPathFor(id: string, ext: string, uploadedAt: Date, root: "photos" | "garden" = "photos"): string {
   const y = uploadedAt.getUTCFullYear();
   const m = String(uploadedAt.getUTCMonth() + 1).padStart(2, "0");
-  return `photos/${y}/${m}/${id}.${ext}`;
+  return `${root}/${y}/${m}/${id}.${ext}`;
 }
 
 /** The thumbnail Fern writes beside a photo: <stem>.thumb.jpg. Mirrors fern/worker.py thumb_path. */
@@ -58,12 +61,13 @@ const REFERENCE_FILE = /^[0-9]+(\.thumb)?\.jpg$/;
 /**
  * The guard for GET /media/[...path]: exactly the shapes Fern and the upload
  * route write, nothing a filesystem could interpret. photos/yyyy/mm/<file>
- * for an owner's photo or its thumbnail, reference/<species id>.jpg or
+ * for an owner's photo or its thumbnail, garden/yyyy/mm/<file> for a Garden
+ * planner photo or a painted picture (#136), reference/<species id>.jpg or
  * .thumb.jpg for a species' reference image. Returns the relative path or null.
  */
 export function mediaRelPath(parts: string[]): string | null {
   if (parts.length === 2 && parts[0] === "reference") return REFERENCE_FILE.test(parts[1]) ? parts.join("/") : null;
-  if (parts.length !== 4 || parts[0] !== "photos") return null;
+  if (parts.length !== 4 || (parts[0] !== "photos" && parts[0] !== "garden")) return null;
   if (!parts.every((p) => SEGMENT.test(p) && !p.includes(".."))) return null;
   const file = parts[3];
   const ext = file.slice(file.lastIndexOf(".") + 1).toLowerCase();

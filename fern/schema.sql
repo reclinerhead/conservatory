@@ -122,3 +122,13 @@ CREATE TABLE IF NOT EXISTS confirmations (
 -- is deleted), finding_index, seen, remedy, likelihood (likely | possible),
 -- created_at, completed_at (NULL while pending). One finding makes at most
 -- one to-do (a unique index on the check and the index).
+
+-- Migration v14 (fern/db.py, #136) adds the Garden planner's four tables:
+-- garden_spots (id, name, description, photo_id: the chosen photo, created_at),
+-- garden_photos (id, spot_id, file, width, height, taken_at, uploaded_at),
+-- garden_plants (id, spot_id, plant_key: NULL for one typed by hand, name,
+-- note, position) and garden_pictures (id, spot_id, photo_id, state: queued |
+-- running | done | failed, plan: the JSON snapshot, file, model,
+-- prompt_version, cost, error, created_at, finished_at). Everything cascades
+-- with its spot. The web app writes spots, photos and plants and queues a
+-- picture; Fern paints it (fern/paint.py).
