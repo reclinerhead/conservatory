@@ -11,7 +11,9 @@ import { usePathname } from "next/navigation";
 // (components/species-grid.tsx). To-do (#103) carries the number still to
 // do, zero included, so the bar keeps its shape: it is the notice, on every
 // page, that something is waiting. On a phone the pills are tighter and a
-// size down so the three and the button stay on the one row at 360 px.
+// size down so the four and the button stay on the one row at 360 px.
+// Planner (#136) is the fourth; with it a phone has no room left for
+// To-do's number, which is kept for screen readers alone below 640 px.
 //
 // Where there is a launcher (HOME_HREF: a station, and the house since #131)
 // the bar starts with Home (#115), the way back to it: a soft pill, 44 px, the house icon
@@ -24,6 +26,7 @@ const NAV: Array<{ label: string; href: string; also?: string[]; counted?: true 
   { label: "Collection", href: "/", also: ["/species/", "/plants/"] },
   { label: "Tags", href: "/tags" },
   { label: "To-do", href: "/todo", counted: true },
+  { label: "Planner", href: "/planner" },
 ];
 
 export function LeafMark({ size = 30, className = "" }: { size?: number; className?: string }) {
@@ -52,7 +55,7 @@ export function TopBar({ todoCount }: { todoCount: number }) {
   const isOn = (item: (typeof NAV)[number]) => pathname === item.href || (item.also ?? []).some((p) => pathname.startsWith(p));
   return (
     <header className="bg-surface border-b border-line">
-      <div className="mx-auto flex w-full max-w-page items-center gap-x-2 px-4 py-3 sm:gap-x-6 sm:px-8">
+      <div className="mx-auto flex w-full max-w-page items-center gap-x-1.5 px-3 py-3 sm:gap-x-6 sm:px-8">
         {/* Home (#115): back to the launcher, at the origin's root on a station
             and at its own address at the house (#131). Not this app's page
             either way, so a plain <a>: <Link> would prefix the base path and
@@ -73,12 +76,12 @@ export function TopBar({ todoCount }: { todoCount: number }) {
         </Link>
         <nav aria-label="Main" className="flex gap-0.5 sm:ml-4">
           {NAV.map((item) => (
-            <Link key={item.label} href={item.href} aria-current={isOn(item) ? "page" : undefined} className={`nav-pill whitespace-nowrap max-sm:text-meta ${HOME_HREF ? "max-sm:px-1.5" : "max-sm:px-2"} ${isOn(item) ? "nav-pill-on" : ""}`}>
+            <Link key={item.label} href={item.href} aria-current={isOn(item) ? "page" : undefined} className={`nav-pill whitespace-nowrap max-sm:text-meta ${HOME_HREF ? "max-sm:px-1" : "max-sm:px-1.5"} ${isOn(item) ? "nav-pill-on" : ""}`}>
               {item.label}
               {item.counted ? (
                 <>
                   {" "}
-                  <span className="font-normal tabular-nums opacity-80">
+                  <span className="font-normal tabular-nums opacity-80 max-sm:sr-only">
                     {todoCount}
                     <span className="sr-only"> still to do</span>
                   </span>
@@ -87,7 +90,7 @@ export function TopBar({ todoCount }: { todoCount: number }) {
             </Link>
           ))}
         </nav>
-        <Link href="/add" className={`btn btn-primary ml-auto text-white hover:text-white hover:no-underline ${HOME_HREF ? "max-sm:px-3" : ""}`}>
+        <Link href="/add" className={`btn btn-primary ml-auto text-white hover:text-white hover:no-underline ${HOME_HREF ? "max-sm:px-2.5" : "max-sm:px-3.5"}`}>
           <svg aria-hidden width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
             <path d="M4 8h3l2-3h6l2 3h3v11H4z" />
             <circle cx="12" cy="13" r="3.5" />

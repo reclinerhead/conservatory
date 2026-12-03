@@ -7,7 +7,8 @@ included, because the confirm screen shows the photo either way, and the
 launcher's copy with it (#119, `cover_path`).
 
 When the queue is idle the loop hands the tick to a queued health check
-(`health.run_once`, #87), then the thumbnail sweep (`sweep_once`, #26), then
+(`health.run_once`, #87), then a queued garden picture (`paint.run_once`,
+#136), then the thumbnail sweep (`sweep_once`, #26), then
 the enrichment pass (`enrich.run_once`, #20) and, when that has nothing to
 do, the care pass (`care.run_once`, #23), so one unit and one journal cover
 all of them. A tick with none of that to do gives one photo already on disk
@@ -23,7 +24,7 @@ from collections.abc import Callable
 from datetime import datetime, timezone
 from pathlib import Path
 
-from . import care, enrich, health, llm, plantnet, queue
+from . import care, enrich, health, llm, paint, plantnet, queue
 
 log = logging.getLogger("fern")
 
@@ -137,8 +138,10 @@ def idle_tick(
     care_cfg: llm.Config | None = None,
     zone: str | None = None,
     health_cfg: llm.Config | None = None,
+    garden_cfg: llm.Config | None = None,
 ) -> bool:
-    """The queue is idle: one queued health check (#87), else one thumbnail
+    """The queue is idle: one queued health check (#87), else one queued
+    garden picture (#136, someone is watching that page too), else one thumbnail
     for a photo added to a plant (#26), else one species enriched (#20), else
     one care sheet written (#23). The health check goes first because someone
     pressed a button and is waiting on the page; the sweep next because its
@@ -146,6 +149,7 @@ def idle_tick(
     them had work."""
     return (
         health.run_once(conn, data_dir, health_cfg, zone, now)
+        or paint.run_once(conn, data_dir, garden_cfg, now)
         or sweep_once(conn, data_dir, now)
         or enrich.run_once(conn, data_dir, now)
         or care.run_once(conn, care_cfg, zone, now)
@@ -160,6 +164,7 @@ def run_forever(
     care_cfg: llm.Config | None = None,
     zone: str | None = None,
     health_cfg: llm.Config | None = None,
+    garden_cfg: llm.Config | None = None,
 ) -> None:
     paused_until: datetime | None = None
     covered: int | None = 0  # the last photo cover_once looked at; None once it has walked them all
@@ -173,7 +178,7 @@ def run_forever(
         if outcome is None:
             # The queue is idle: one small piece of other work per tick, so an
             # upload never waits behind Wikipedia or more than one model call.
-            busy = idle_tick(conn, data_dir, now, care_cfg, zone, health_cfg)
+            busy = idle_tick(conn, data_dir, now, care_cfg, zone, health_cfg, garden_cfg)
             if not busy and covered is not None:
                 covered = cover_once(conn, data_dir, covered)
                 busy = covered is not None

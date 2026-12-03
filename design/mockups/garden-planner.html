@@ -1,0 +1,373 @@
+<!doctype html>
+<!-- Static mockup of the Garden planner (Dec 2026). Not app code: a reference for layout, copy and tone. Tokens: ../tokens.css, rationale: ../DESIGN.md
+     Three states, by the address: garden-planner.html (a painted spot), #picker (the plant list open), #painting (waiting on a picture). -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The Conservatory — Garden planner</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,500;0,9..144,600;1,9..144,400&family=Nunito+Sans:opsz,wght@6..12,400;6..12,600;6..12,700&display=swap">
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#F3F6EF;color:#1E2A1C;font-family:"Nunito Sans",system-ui,sans-serif;font-size:15px;line-height:1.5}
+a{color:#3F6E45;text-decoration:none}a:hover{color:#2C5232;text-decoration:underline}
+h1,h2,h3{font-family:Fraunces,Georgia,serif;font-weight:500;margin:0;letter-spacing:-0.01em}
+p{margin:0}
+button,input,textarea{font:inherit;color:inherit}
+:focus-visible{outline:2px solid #3F6E45;outline-offset:2px}
+
+/* Recipes, as in globals.css */
+.card{background:#FFFFFF;border:1px solid #D3DECB;border-radius:18px}
+.btn{font-weight:700;border-radius:999px;border:1px solid transparent;padding:10px 18px;cursor:pointer;min-height:44px;display:inline-flex;align-items:center;justify-content:center;gap:8px}
+.btn-primary{background:#3F6E45;color:#FFFFFF}.btn-primary:hover{background:#2C5232}
+.btn-soft{background:#E8EFE2;color:#1E2A1C;border-color:#D3DECB}.btn-soft:hover{background:#DCE7D4}
+.btn-ghost{background:transparent;color:#3F6E45;border-color:#C9D7BF}.btn-ghost:hover{background:#E8EFE2}
+.btn-compact{min-height:40px;padding:6px 14px}
+.chip{font-size:14px;font-weight:600;background:#FFFFFF;color:#1E2A1C;border:1px solid #C9D7BF;border-radius:999px;padding:0 16px;min-height:44px;cursor:pointer;display:inline-flex;align-items:center;gap:8px}
+.chip:hover{background:#E8EFE2}
+.chip.on{background:#3F6E45;color:#FFFFFF;border-color:#3F6E45}
+.tag{font-size:12px;font-weight:700;padding:4px 10px;border-radius:999px;background:#E8EFE2;color:#2C5232;display:inline-flex;align-items:center;gap:5px;line-height:1.2}
+.tag.sun{background:#F6ECB0;color:#5A4700}
+.sp{font-style:italic;color:#4F6149}
+.muted{color:#4F6149;font-size:13px}
+.field{min-height:44px;min-width:0;width:100%;border-radius:999px;border:1px solid #C9D7BF;background:#FFFFFF;padding:0 16px}
+.field::placeholder{color:#6B7B66}
+.field:focus{border-color:#9DB896}
+textarea.field{border-radius:14px;padding:12px 16px;min-height:104px;resize:vertical;line-height:1.5;display:block}
+.i{width:18px;height:18px;border-radius:999px;border:1px solid #9DB896;background:#FFFFFF;color:#3F6E45;font-size:11px;font-weight:700;display:inline-flex;align-items:center;justify-content:center;line-height:1;flex:none;padding:0;cursor:pointer}
+.nav a{color:#4F6149;font-weight:600;padding:8px 14px;border-radius:999px;display:inline-block;white-space:nowrap}
+.nav a:hover{color:#1E2A1C;background:#E8EFE2;text-decoration:none}
+.nav a.on{color:#1E2A1C;background:#DCE7D4}
+.nav .n{font-weight:400;opacity:.8}
+
+/* Page */
+.bar{max-width:1360px;margin:0 auto;padding:14px 32px;display:flex;align-items:center;gap:16px}
+.word{display:flex;align-items:center;gap:10px;color:#1E2A1C;font-family:Fraunces,Georgia,serif;font-size:24px;font-weight:500}
+.word:hover{color:#1E2A1C;text-decoration:none}
+.page{max-width:1360px;margin:0 auto;padding:32px 32px 56px;display:flex;flex-direction:column;gap:28px}
+.cols{display:flex;flex-wrap:wrap;gap:28px;align-items:flex-start}
+.form{flex:1 1 400px;max-width:480px;padding:28px 32px}
+.picture{flex:999 1 560px;min-width:0;padding:28px 32px;display:flex;flex-direction:column;gap:18px}
+
+.step{display:flex;flex-direction:column;gap:16px;padding:24px 0;border-top:1px solid #E8EFE2}
+.step:first-child{border-top:0;padding-top:0}
+.step:last-child{padding-bottom:0}
+.step-h{display:flex;align-items:center;gap:12px}
+.step-h h2{font-size:22px}
+.num{width:32px;height:32px;border-radius:999px;background:#E8EFE2;color:#2C5232;font-family:Fraunces,Georgia,serif;font-size:17px;font-weight:600;display:flex;align-items:center;justify-content:center;flex:none}
+.q{display:flex;flex-direction:column;gap:8px}
+.q-label{display:flex;align-items:baseline;justify-content:space-between;gap:12px;font-weight:700}
+.q-label .muted{font-weight:400}
+
+.shots{display:flex;flex-wrap:wrap;gap:10px}
+.shot{width:96px;height:96px;border-radius:14px;border:0;padding:0;background:#E8EFE2;position:relative;cursor:pointer;overflow:hidden;flex:none}
+.shot img{width:100%;height:100%;object-fit:cover;display:block}
+.shot.on{outline:3px solid #3F6E45;outline-offset:2px}
+.shot.on::after{content:"";position:absolute;right:6px;bottom:6px;width:24px;height:24px;border-radius:999px;background:#3F6E45 url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'><path d='M6 12.5l4 4 8-9'/></svg>") center/14px no-repeat}
+.shot.add{border:1px dashed #9DB896;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;font-size:12px;font-weight:700;color:#2C5232}
+
+.picker{position:relative}
+.picker .field{padding:0 44px 0 44px}
+.picker .lead,.picker .chev{position:absolute;top:0;height:44px;width:44px;display:flex;align-items:center;justify-content:center;pointer-events:none}
+.picker .lead{left:0}.picker .chev{right:0}
+.list{display:none;position:absolute;left:0;right:0;top:50px;z-index:5;background:#FFFFFF;border:1px solid #D3DECB;border-radius:18px;padding:6px;box-shadow:0 6px 18px rgb(46 78 50 / .10)}
+.list button{display:flex;align-items:baseline;gap:8px;width:100%;min-height:44px;padding:8px 14px;border:0;border-radius:999px;background:transparent;text-align:left;cursor:pointer}
+.list button:hover,.list button.at{background:#E8EFE2}
+.list button span{white-space:nowrap}
+.list .own{margin-left:auto;align-self:center}
+.list .new{color:#4F6149;font-size:13px;padding:10px 14px 6px;border-top:1px solid #E8EFE2;margin-top:4px}
+body.picker-open .list{display:block}
+
+.plants{display:flex;flex-direction:column}
+.plant{display:grid;grid-template-columns:56px minmax(0,1fr);gap:8px 14px;padding:16px 0;border-top:1px solid #E8EFE2}
+.plant:first-child{border-top:0;padding-top:4px}
+.tile{width:56px;height:56px;border-radius:12px;display:flex;align-items:center;justify-content:center}
+.plant-top{display:flex;align-items:flex-start;justify-content:space-between;gap:10px}
+.plant-name{font-size:17px;font-weight:700;line-height:1.25}
+.plant-facts{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;margin-top:6px}
+.plant .where,.plant .heads-up{grid-column:1 / -1}
+.heads-up{background:#F7EBD2;color:#6E4A08;border-radius:14px;padding:10px 14px;font-size:13px;line-height:1.45;display:flex;gap:10px;align-items:flex-start}
+.heads-up svg{flex:none;margin-top:1px}
+.chip .n{font-weight:400;opacity:.8}
+.sun-row{display:flex;flex-wrap:wrap;gap:8px}
+.ideas{background:#E8EFE2;border-radius:14px;padding:16px;display:flex;flex-direction:column;gap:4px}
+.idea{display:flex;align-items:center;gap:12px;padding:12px 0;border-top:1px solid #D3DECB}
+.idea > div{flex:1;min-width:0}
+.ask{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;border-top:1px solid #E8EFE2;padding-top:16px}
+
+.pic-h{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px 20px}
+.pic-h h2{font-size:26px}
+.frame{position:relative;border-radius:22px;overflow:hidden;background:#E8EFE2;aspect-ratio:4 / 3}
+.frame img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
+.cap{position:absolute;left:14px;bottom:14px;background:rgb(30 42 28 / .78);color:#FFFFFF;font-size:13px;font-weight:600;padding:6px 12px;border-radius:999px}
+.wait{display:none;position:absolute;inset:0;background:rgb(243 246 239 / .86);align-items:center;justify-content:center;padding:24px}
+.wait > div{display:flex;align-items:center;gap:14px;max-width:420px}
+.disc{width:44px;height:44px;border-radius:999px;background:#DCE7D4;display:flex;align-items:center;justify-content:center;flex:none}
+.disc svg{animation:sway 2.4s ease-in-out infinite;transform-origin:50% 90%}
+@keyframes sway{0%,100%{transform:rotate(-7deg)}50%{transform:rotate(7deg)}}
+@media (prefers-reduced-motion:reduce){.disc svg{animation:none}}
+body.painting .wait{display:flex}
+body.painting .cap,body.painting .after-only{visibility:hidden}
+.acts{display:flex;flex-wrap:wrap;gap:10px}
+.strip{display:flex;gap:12px;overflow-x:auto;padding-bottom:4px}
+.strip figure{margin:0;flex:none;width:144px}
+.strip img{width:144px;height:144px;border-radius:16px;object-fit:cover;display:block}
+.strip figcaption{text-align:center;font-size:13px;color:#4F6149;margin-top:6px}
+.strip .cur img{outline:3px solid #3F6E45;outline-offset:-3px}
+
+@media (max-width:640px){
+  .bar{padding:10px 12px;gap:6px}
+  .word span{display:none}
+  .nav{margin-left:0 !important;gap:0 !important}
+  .nav a{font-size:13px;padding:8px 7px}
+  .bar .btn{padding:10px 12px}
+  .bar .btn .long{display:none}
+  .page{padding:20px 12px 40px;gap:20px}
+  .page h1{font-size:32px !important}
+  .form,.picture{padding:20px 16px;max-width:none}
+  .strip figure,.strip img{width:120px}.strip img{height:120px}
+}
+</style>
+</head>
+<body>
+
+<header style="background:#FFFFFF;border-bottom:1px solid #D3DECB">
+  <div class="bar">
+    <a class="word" href="dashboard.html">
+      <svg aria-hidden="true" width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#3F6E45" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 4c-8 0-14 5-14 13 0 1 .1 2 .3 3"/><path d="M20 4c0 8-5 14-13 14"/><path d="M6 21c2-6 6-10 11-13"/></svg>
+      <span>The Conservatory</span>
+    </a>
+    <nav class="nav" aria-label="Main" style="display:flex;gap:2px;margin-left:8px">
+      <a href="dashboard.html">Collection</a>
+      <a href="#tags">Tags</a>
+      <a href="#todo">To-do <span class="n">2</span></a>
+      <a class="on" href="garden-planner.html" aria-current="page">Planner</a>
+    </nav>
+    <a class="btn btn-primary" href="#add" style="margin-left:auto;color:#FFFFFF;text-decoration:none">
+      <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>
+      <span>Add<span class="long"> a plant</span></span>
+    </a>
+  </div>
+</header>
+
+<main class="page">
+
+  <div style="display:flex;flex-direction:column;gap:16px">
+    <div>
+      <h1 style="font-size:40px;line-height:1.1">Garden planner</h1>
+      <p style="margin-top:8px;font-size:17px;color:#4F6149;max-width:60ch">Choose a spot, say what you'd like to grow there, and see it in bloom before you buy a single plant.</p>
+    </div>
+    <div style="display:flex;flex-wrap:wrap;gap:8px" role="group" aria-label="Your spots">
+      <button class="chip on" type="button" aria-pressed="true">Garage side</button>
+      <button class="chip" type="button" aria-pressed="false">Mailbox bed</button>
+      <button class="chip" type="button">
+        <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+        New spot
+      </button>
+    </div>
+  </div>
+
+  <div class="cols">
+
+    <!-- The three steps -->
+    <section class="card form" aria-label="Plan this spot">
+
+      <div class="step">
+        <div class="step-h"><span class="num" aria-hidden="true">1</span><h2>The spot</h2></div>
+
+        <label class="q">
+          <span class="q-label">What do you call it?</span>
+          <input class="field" type="text" value="Garage side">
+        </label>
+
+        <div class="q">
+          <span class="q-label">Photos of it</span>
+          <p class="muted">Stand where you'd stop to admire it. The picture is painted on the photo you choose.</p>
+          <div class="shots">
+            <button class="shot on" type="button" aria-pressed="true" aria-label="Photo 1, chosen"><img src="img/planner-thumb.jpg" alt=""></button>
+            <button class="shot" type="button" aria-pressed="false" aria-label="Photo 2"><img src="img/planner-angle.jpg" alt=""></button>
+            <button class="shot add" type="button">
+              <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#3F6E45" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>
+              Add a photo
+            </button>
+          </div>
+        </div>
+
+        <label class="q">
+          <span class="q-label">Where in the photo is the bed? <span class="muted">101 of 300</span></span>
+          <textarea class="field" rows="3">The narrow strip between the sidewalk and the garage wall. There are two wooden trellises on the wall.</textarea>
+          <span class="muted">Say it the way you'd point it out to a neighbour.</span>
+        </label>
+
+        <div class="q">
+          <span class="q-label"><span>How much sun in summer? <button class="i" type="button" aria-label="How do I tell how much sun a spot gets?">i</button></span> <span class="muted" style="white-space:nowrap">If you know</span></span>
+          <div class="sun-row" role="group" aria-label="Sun">
+            <button class="chip" type="button" aria-pressed="false">Full sun <span class="n">6 hours or more</span></button>
+            <button class="chip on" type="button" aria-pressed="true">Part sun <span class="n">3 to 6 hours</span></button>
+            <button class="chip" type="button" aria-pressed="false">Shade <span class="n">under 3</span></button>
+          </div>
+          <span class="muted">You garden in zone 6a. Plants are checked against both.</span>
+        </div>
+      </div>
+
+      <div class="step">
+        <div class="step-h"><span class="num" aria-hidden="true">2</span><h2>What to plant</h2></div>
+
+        <div class="q">
+          <label class="q-label" for="pick">Add a plant</label>
+          <div class="picker">
+            <span class="lead" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#4F6149" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg></span>
+            <input class="field" id="pick" type="text" placeholder="Type a flower, shrub or vine" autocomplete="off">
+            <span class="chev" aria-hidden="true"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#4F6149" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></span>
+            <div class="list" role="listbox" aria-label="Plants that match">
+              <button type="button" class="at" role="option"><span><b>Bla</b>ck-eyed Susan</span> <span class="sp">Rudbeckia hirta</span> <span class="tag own">Yours</span></button>
+              <button type="button" role="option"><span><b>Bla</b>nket flower</span> <span class="sp">Gaillardia</span></button>
+              <button type="button" role="option"><span><b>Bla</b>zing star</span> <span class="sp">Liatris spicata</span></button>
+              <p class="new">Not here? Press Enter to add "Bla" just as you typed it.</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="plants">
+          <div class="plant">
+            <img class="tile" src="img/coneflower-cone.jpg" alt="" style="object-fit:cover">
+            <div>
+              <div class="plant-top">
+                <div><div class="plant-name">Purple coneflower</div><div class="sp">Echinacea purpurea</div></div>
+                <button class="btn btn-ghost btn-compact" type="button">Remove</button>
+              </div>
+              <div class="plant-facts">
+                <span class="tag">Perennial <button class="i" type="button" aria-label="What does perennial mean?">i</button></span>
+                <span class="tag sun">Full or part sun <button class="i" type="button" aria-label="What does part sun mean?">i</button></span>
+                <span class="muted">2 to 4 ft tall, in bloom June to September</span>
+              </div>
+            </div>
+            <input class="field where" type="text" value="At the back, against the wall" aria-label="Where should the purple coneflower go, or what colours?">
+          </div>
+
+          <div class="plant">
+            <span class="tile" style="background:#D5E3DC" aria-hidden="true"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#3F6E45" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 4c-8 0-14 5-14 13 0 1 .1 2 .3 3"/><path d="M20 4c0 8-5 14-13 14"/></svg></span>
+            <div>
+              <div class="plant-top">
+                <div><div class="plant-name">Morning glory</div><div class="sp">Ipomoea purpurea</div></div>
+                <button class="btn btn-ghost btn-compact" type="button">Remove</button>
+              </div>
+              <div class="plant-facts">
+                <span class="tag">Annual vine <button class="i" type="button" aria-label="What does annual mean?">i</button></span>
+                <span class="tag sun">Full sun <button class="i" type="button" aria-label="What does full sun mean?">i</button></span>
+                <span class="muted">Climbs 6 to 10 ft, in bloom July to frost</span>
+              </div>
+            </div>
+            <p class="heads-up"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.5 1.5M17.5 17.5L19 19M19 5l-1.5 1.5M6.5 17.5L5 19"/></svg><span><b>Wants full sun, and this spot is part sun.</b> It will still climb, but expect fewer flowers.</span></p>
+            <input class="field where" type="text" value="On both trellises, in different colours" aria-label="Where should the morning glory go, or what colours?">
+          </div>
+
+          <div class="plant">
+            <span class="tile" style="background:#E6E9C9" aria-hidden="true"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#3F6E45" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 4c-8 0-14 5-14 13 0 1 .1 2 .3 3"/><path d="M20 4c0 8-5 14-13 14"/></svg></span>
+            <div>
+              <div class="plant-top">
+                <div><div class="plant-name">Zinnia</div><div class="sp">Zinnia elegans</div></div>
+                <button class="btn btn-ghost btn-compact" type="button">Remove</button>
+              </div>
+              <div class="plant-facts">
+                <span class="tag">Annual <button class="i" type="button" aria-label="What does annual mean?">i</button></span>
+                <span class="tag sun">Full sun <button class="i" type="button" aria-label="What does full sun mean?">i</button></span>
+                <span class="muted">1 to 3 ft tall, in bloom June to frost</span>
+              </div>
+            </div>
+            <p class="heads-up"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.5 1.5M17.5 17.5L19 19M19 5l-1.5 1.5M6.5 17.5L5 19"/></svg><span><b>Wants full sun, and this spot is part sun.</b> Expect taller, floppier stems and fewer flowers.</span></p>
+            <input class="field where" type="text" value="" placeholder="Where, or what colours? (if you like)" aria-label="Where should the zinnia go, or what colours?">
+          </div>
+        </div>
+
+        <div class="ask">
+          <span style="font-weight:700">Can't think of anything else?</span>
+          <button class="btn btn-ghost btn-compact" type="button">Suggest something</button>
+        </div>
+        <div class="ideas">
+          <div><b>Three that suit this spot</b> <span class="muted">Part sun, zone 6a</span></div>
+            <div class="idea">
+              <div><div style="font-weight:700">Astilbe <span class="sp" style="font-weight:400">Astilbe</span></div><div class="muted">Perennial, happy in part sun. Feathery plumes in June, before your coneflowers start.</div></div>
+              <button class="btn btn-soft btn-compact" type="button" style="background:#FFFFFF">Add</button>
+            </div>
+            <div class="idea">
+              <div><div style="font-weight:700">Bee balm <span class="sp" style="font-weight:400">Monarda didyma</span></div><div class="muted">Perennial, 2 to 4 ft. Red in July and August, and the hummingbirds come for it.</div></div>
+              <button class="btn btn-soft btn-compact" type="button" style="background:#FFFFFF">Add</button>
+            </div>
+            <div class="idea">
+              <div><div style="font-weight:700">Impatiens <span class="sp" style="font-weight:400">Impatiens walleriana</span></div><div class="muted">Annual, under a foot. A front edge in bloom till frost where zinnias would sulk.</div></div>
+              <button class="btn btn-soft btn-compact" type="button" style="background:#FFFFFF">Add</button>
+            </div>
+          <div style="border-top:1px solid #D3DECB;padding-top:12px"><button class="btn btn-ghost btn-compact" type="button">Show three others</button></div>
+        </div>
+      </div>
+
+      <div class="step">
+        <div class="step-h"><span class="num" aria-hidden="true">3</span><h2>See it</h2></div>
+        <button class="btn btn-primary" type="button" style="width:100%;min-height:52px;font-size:17px">
+          <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 4.5l5 5L10 19H5v-5z"/><path d="M12 7l5 5"/></svg>
+          Paint the picture
+        </button>
+        <p class="muted">Takes about half a minute. Every painting comes out a little different, so paint it again if you'd like another look.</p>
+      </div>
+    </section>
+
+    <!-- The picture -->
+    <section class="card picture" aria-labelledby="pic-h">
+      <div class="pic-h">
+        <h2 id="pic-h">Garage side, in summer</h2>
+        <div style="display:flex;gap:8px" role="group" aria-label="Which picture to show">
+          <button class="chip" type="button" id="now" aria-pressed="false">Today</button>
+          <button class="chip on" type="button" id="planted" aria-pressed="true">Planted</button>
+        </div>
+      </div>
+
+      <div class="frame">
+        <img id="img-now" src="img/planner-now.jpg" alt="The garage side today: a bare strip of leaves between the sidewalk and the wall">
+        <img id="img-planted" src="img/planner-planted.jpg" alt="The same view painted with coneflowers, zinnias and morning glories on both trellises">
+        <span class="cap" id="cap">Painted Dec 2, 2026 · picture 2</span>
+        <div class="wait" role="status">
+          <div>
+            <span class="disc"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#2C5232" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 4c-8 0-14 5-14 13 0 1 .1 2 .3 3"/><path d="M20 4c0 8-5 14-13 14"/><path d="M6 21c2-6 6-10 11-13"/></svg></span>
+            <p><b>Planting the coneflowers…</b><br><span class="muted">About half a minute. You can leave this page; the picture will be here when you come back.</span></p>
+          </div>
+        </div>
+      </div>
+
+      <div class="acts after-only">
+        <button class="btn btn-soft" type="button">
+          <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12a8 8 0 0 1 14-5.3L20 9"/><path d="M20 4v5h-5"/><path d="M20 12a8 8 0 0 1-14 5.3L4 15"/><path d="M4 20v-5h5"/></svg>
+          Paint it again
+        </button>
+        <button class="btn btn-ghost" type="button">See it full size</button>
+      </div>
+
+      <div class="after-only" style="display:flex;flex-direction:column;gap:10px;border-top:1px solid #E8EFE2;padding-top:18px">
+        <h3 style="font-size:19px">Every picture of this spot</h3>
+        <div class="strip">
+          <figure class="cur"><img src="img/planner-planted.jpg" alt="Picture 2"><figcaption>Picture 2 · today</figcaption></figure>
+          <figure><img src="img/planner-earlier.jpg" alt="Picture 1"><figcaption>Picture 1 · today</figcaption></figure>
+        </div>
+      </div>
+
+      <p class="muted" style="border-top:1px solid #E8EFE2;padding-top:14px">A model's painting over your photo, not a promise. Everything is shown full-grown and in bloom at once, and it may tidy other things too, like greening up the lawn.</p>
+    </section>
+
+  </div>
+</main>
+
+<script>
+// Mockup only: the Today / Planted pair, and the two extra states by address.
+const now = document.getElementById("now"), planted = document.getElementById("planted");
+const show = (after) => {
+  document.getElementById("img-planted").style.visibility = after ? "visible" : "hidden";
+  document.getElementById("cap").textContent = after ? "Painted Dec 2, 2026 · picture 2" : "Your photo · Dec 2, 2026";
+  planted.classList.toggle("on", after); now.classList.toggle("on", !after);
+  planted.setAttribute("aria-pressed", after); now.setAttribute("aria-pressed", !after);
+};
+now.onclick = () => show(false); planted.onclick = () => show(true);
+if (location.hash === "#picker") { document.body.classList.add("picker-open"); document.getElementById("pick").value = "Bla"; }
+if (location.hash === "#painting") { document.body.classList.add("painting"); show(false); document.getElementById("cap").style.visibility = "hidden"; }
+</script>
+</body>
+</html>

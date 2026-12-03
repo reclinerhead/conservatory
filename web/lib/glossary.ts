@@ -118,6 +118,43 @@ export const GLOSSARY = {
     term: "health check",
     text: "A reading of your plant from the photos you choose: what can be seen, the likeliest cause, and what to do about it. It is a model's reading, not a diagnosis, since a photo cannot show the roots or the soil. Sharp, close photos of the part that worries you, and one of the whole plant, give the best reading.",
   },
+  annual: {
+    term: "annual",
+    text: "A plant that lives one growing season: it sprouts, flowers, sets seed and dies with the frost. Annuals bloom for months and are planted again each spring. A tender plant that could live for years somewhere warmer, like a petunia, is grown as an annual here.",
+    more: "https://en.wikipedia.org/wiki/Annual_plant",
+  },
+  perennial: {
+    term: "perennial",
+    text: "A plant that comes back every year from the same roots. Most die down to the ground in winter and bloom for a few weeks each summer, a shorter show than an annual's. It is planted once and often takes a year or two to fill out.",
+    more: "https://en.wikipedia.org/wiki/Perennial",
+  },
+  biennial: {
+    term: "biennial",
+    text: "A plant that takes two years. The first year it grows leaves, the second it flowers, sets seed and dies. Foxgloves and hollyhocks are biennials, and they often seed themselves so a patch seems to go on for years.",
+    more: "https://en.wikipedia.org/wiki/Biennial_plant",
+  },
+  bulb: {
+    term: "bulb",
+    text: "A plant that grows from a store of food underground, like a tulip or a daffodil. Spring bulbs are planted in fall and come back each year. Tender ones such as dahlias are planted in spring and lifted before the ground freezes.",
+    more: "https://en.wikipedia.org/wiki/Bulb",
+  },
+  shrub: {
+    term: "shrub",
+    text: "A woody plant with several stems from the ground, smaller than a tree. A shrub keeps its branches through winter and grows a little larger each year. It is the slowest thing in a bed to fill in and the longest lived.",
+    more: "https://en.wikipedia.org/wiki/Shrub",
+  },
+  "full-sun": {
+    term: "full sun",
+    text: "Six hours or more of direct sun on a summer day. Most flowering annuals and many perennials want it and bloom less without it. A bed on the south or west side of a house, with no tree over it, usually has it.",
+  },
+  "part-sun": {
+    term: "part sun",
+    text: "Three to six hours of direct sun a day, often morning sun with shade in the afternoon. Many plants sold for part sun or part shade do well in it. Plants that want full sun will grow here but flower less.",
+  },
+  shade: {
+    term: "shade",
+    text: "Under three hours of direct sun a day: the north side of a house, or under a tree. Shade plants are grown as much for their leaves as their flowers. In full sun their leaves can scorch.",
+  },
 } as const satisfies Record<string, GlossaryEntry>;
 
 export type GlossaryKey = keyof typeof GLOSSARY;

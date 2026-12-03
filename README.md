@@ -112,6 +112,7 @@ The code is a separate repository from the Aviary on purpose. Patterns are copie
 | Web app | Next.js 16 (App Router), React 19 with the React Compiler, TypeScript, Tailwind CSS 4, `node:sqlite`, pnpm |
 | Enrichment | Wikipedia (Action API) and GBIF; care sheets by Claude Sonnet through the Vercel AI Gateway, once per species |
 | Health checks | Claude Sonnet reading a plant's photos, through the same gateway, only when the owner asks |
+| Garden planner | Gemini 3 Pro Image painting a planting plan onto a photo of the bed, through the same gateway, only when someone asks, at most 10 a day |
 | Photos | Resized in the browser; HEIC decoded in the page with heic-to; full-size viewing with yet-another-react-lightbox |
 | Tags | QR codes drawn on the server with `qrcode`, printed on letter-size label sheets from the browser |
 | Station and ops | systemd, Caddy, git-driven autodeploy, a nightly release channel for the stations, a front door on Vercel reading Upstash Redis |

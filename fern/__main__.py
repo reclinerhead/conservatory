@@ -2,7 +2,7 @@
 
 Opens the database, applies the schema, and drains the identification queue
 against Pl@ntNet until stopped; when the queue is idle, answers one queued
-health check (#87), else enriches one species per tick from GBIF and
+health check (#87), else paints one queued garden picture (#136), else enriches one species per tick from GBIF and
 Wikipedia (#20), and when there is nothing to enrich either, writes one care
 sheet (#23).
 
@@ -22,6 +22,8 @@ Environment:
                         anthropic/claude-sonnet-5.5)
     CONSERVATORY_HEALTH_LLM  the gateway model slug for health checks (same
                         default), on its own so another can be tried there
+    CONSERVATORY_GARDEN_MODEL  the gateway model slug that paints the Garden
+                        planner's pictures (default google/gemini-3-pro-image)
     CONSERVATORY_ZONE   the household's USDA hardiness zone, e.g. 6a
 """
 
@@ -34,7 +36,7 @@ import signal
 import sys
 from pathlib import Path
 
-from . import care, db, enrich, health, llm, worker
+from . import care, db, enrich, health, llm, paint, worker
 
 log = logging.getLogger("fern")
 
@@ -60,6 +62,16 @@ def health_settings() -> llm.Config | None:
         log.info("health checks: off (AI_GATEWAY_API_KEY is not set)")
     else:
         log.info("health checks: on, %s, effort %s", cfg.model, health.EFFORT)
+    return cfg
+
+
+def garden_settings() -> llm.Config | None:
+    """The Garden planner's painting model from the environment, with one line saying what Fern will do."""
+    cfg = paint.config()
+    if cfg is None:
+        log.info("garden pictures: off (AI_GATEWAY_API_KEY is not set)")
+    else:
+        log.info("garden pictures: on, %s", cfg.model)
     return cfg
 
 
@@ -110,6 +122,8 @@ def main(argv: list[str] | None = None) -> int:
     care_cfg, zone = care_settings()
     health_cfg = health_settings()
     health.fail_interrupted(conn)
+    garden_cfg = garden_settings()
+    paint.fail_interrupted(conn)
 
     running = True
 
@@ -121,7 +135,7 @@ def main(argv: list[str] | None = None) -> int:
     signal.signal(signal.SIGTERM, stop)
     signal.signal(signal.SIGINT, stop)
 
-    worker.run_forever(conn, data_dir, api_key, lambda: running, care_cfg, zone, health_cfg)
+    worker.run_forever(conn, data_dir, api_key, lambda: running, care_cfg, zone, health_cfg, garden_cfg)
     conn.close()
     return 0
 

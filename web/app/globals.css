@@ -437,6 +437,22 @@
     }
   }
 }
+/* The Garden planner's picture arriving in its frame (#136): it dissolves in
+   over the photo it was painted on. At once under reduced motion. */
+@layer components {
+  .planner-dissolve {
+    animation: planner-dissolve 1s ease-out;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .planner-dissolve {
+      animation: none;
+    }
+  }
+}
+@keyframes planner-dissolve {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
 @keyframes fern-sway {
   0%, 100% { rotate: -5deg; }
   50% { rotate: 5deg; }
