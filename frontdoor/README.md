@@ -41,16 +41,24 @@ Vercel (the boxes pull from GitHub themselves, `docs/guide/ops.md`).
    Deployment → Ignored Build Step: Behavior **Custom**, command
 
    ```
-   git diff --quiet ${VERCEL_GIT_PREVIOUS_SHA:-HEAD^} HEAD -- .
+   git cat-file -e ${VERCEL_GIT_PREVIOUS_SHA:-HEAD^} 2>/dev/null || exit 1; git diff --quiet ${VERCEL_GIT_PREVIOUS_SHA:-HEAD^} HEAD -- .
    ```
 
    The trailing ` .` is the point: it limits the diff to this folder.
    Without it the command diffs the whole repository and never skips.
-   Exit 0 means skip, so a merge touching only `web/`, `fern/` or the
-   docs deploys nothing. Diffing against the last deployed commit rather
-   than `HEAD^` keeps a push of several commits from skipping a
-   `frontdoor/` change that isn't the newest one; if that commit isn't in
-   Vercel's clone, the diff errors and the build runs anyway. The step also
+   Exit 0 means skip and exit 1 means build, so a merge touching only
+   `web/`, `fern/` or the docs deploys nothing. Diffing against the last
+   deployed commit rather than `HEAD^` keeps a push of several commits
+   from skipping a `frontdoor/` change that isn't the newest one.
+
+   The `git cat-file -e` in front is there because Vercel's clone is
+   shallow and a skipped deployment does not move
+   `VERCEL_GIT_PREVIOUS_SHA`: after enough merges that leave this folder
+   alone, the last deployed commit is no longer in the clone. `git diff`
+   alone then exits 128 (`fatal: bad object`), and Vercel reports any exit
+   code but 0 or 1 as a failed deployment, not as "build". With the check,
+   a missing commit exits 1: the project builds once, that deployment
+   becomes the previous one, and later merges skip again. The step also
    runs on a **Redeploy** of an already-deployed commit, where the diff is
    empty, and cancels it; to ship a settings or storage change without a
    new commit, deploy from the CLI instead (Local, below).
