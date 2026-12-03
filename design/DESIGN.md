@@ -18,8 +18,9 @@ Organic, light, unhurried. A homeowner's garden notebook, not a SaaS dashboard.
 - A serif for the things that matter to a plant person — the common name, the
   Latin binomial, the big counts — and a friendly humanist sans for the rest.
 - One action colour (moss green). Pink exists only to mean "bloom". Amber only
-  means "time-sensitive" (frost, bring it in) or "waiting on you" (the To do
-  card while anything is pending). Blue only means "water". Never
+  means "time-sensitive" (frost, bring it in), "waiting on you" (the To do
+  card while anything is pending) or "a heads-up about your plan" (the Garden
+  planner's concern note, and nowhere else). Blue only means "water". Never
   use these for decoration. The care sheet's heading bands have five tints of
   their own (§2), one per topic, and they appear nowhere else.
 - No gradients, no emoji, no icon-only mystery buttons, no left-border cards.
@@ -43,7 +44,7 @@ Organic, light, unhurried. A homeowner's garden notebook, not a SaaS dashboard.
 | `ink-3` | `#6B7B66` | placeholder text, author strings |
 | `moss` / `moss-deep` | `#3F6E45` / `#2C5232` | the action colour and its hover |
 | `bloom` / `bloom-ink` | `#F6E3EC` / `#8A3862` | bloom badges, "Blooming now" |
-| `warn` / `warn-ink` | `#F7EBD2` / `#6E4A08` | frost, bring-indoors, repot-now |
+| `warn` / `warn-ink` | `#F7EBD2` / `#6E4A08` | frost, bring-indoors, repot-now; the planner's concern note |
 | `water` / `water-ink` | `#DDEBF1` / `#1F4F63` | watering |
 | `sun` / `sun-ink` | `#F6ECB0` / `#5A4700` | care sheet: the Light band |
 | `soil` / `soil-ink` | `#EBDAC7` / `#5E3D20` | care sheet: the Soil band |
@@ -366,8 +367,9 @@ cards, which are species tiles, not specimen cards), top to bottom:
      confidence and a "Change" link) · Recent events (dot timeline; bloom
      events in `bloom-accent`) · Right now in zone N · Pot tags.
 
-**Garden planner** (`mockups/garden-planner.html`; the sun chips, the
-heads-up and the suggestions it draws are #137's)
+**Garden planner** (`mockups/garden-planner.html`; the mockup's suggestion
+reasons are hand-written samples, and the app builds its own from the plant's
+facts)
 
 1. Heading and one lead sentence, then a chip per spot and "New spot" (with a
    plus), the open one `chip-on`.
@@ -376,13 +378,27 @@ heads-up and the suggestions it draws are #137's)
    `sage` hairlines. They are numbered because they are a sequence.
    - **The spot**: its name; its photos as 96 px tiles (the chosen one ringed
      in moss with a check, the last tile a dashed "Add a photo"); where in the
-     photo the bed is, a textarea with its count.
+     photo the bed is, a textarea with its count; then "How much sun in
+     summer?" with its info mark and "If you know" at the right, three chips
+     (Full sun, Part sun, Shade, each with its hours in 400 weight at 80 %
+     opacity; at most one on, the chosen one taps off), and a meta line
+     naming the household's zone.
    - **What to plant**: the picker (the Location list's recipe; rows are the
      common name, the italic binomial and a "Yours" tag), then the plan: a
      56 px thumb or tinted leaf tile, the name over the binomial, a kind tag
      and a sun tag (the sun tag wears `sun` and `sun-ink`), each with its info
      mark, the height and bloom in meta, a compact ghost Remove, and one
-     full-width optional field.
+     full-width optional field. Above that field, only when the plant does
+     not suit the spot's sun or the household's zone, the **concern note**:
+     `warn` fill, `warn-ink` text, 14 px radius, 13 px, a 16 px line icon
+     (a sun, or a frost mark for a zone note alone), the mismatch in bold and
+     then what to expect. It is advice, never an error, and blocks nothing.
+     The step ends with "Can't think of anything else?" and a compact ghost
+     "Suggest something", which opens the **suggestions panel**: a `sage`
+     panel with a 14 px radius, "Three that suit this spot" with what was
+     matched in meta, three rows divided by `sage-2` hairlines (the name in
+     bold with its italic binomial, a one-line reason in meta, a compact soft
+     "Add" on white), and a compact ghost "Show three others".
    - **See it**: the primary "Paint the picture", full width and 52 px, with
      three reserved lines under it for what is still needed or what the route
      answered.

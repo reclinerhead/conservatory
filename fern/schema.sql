@@ -131,4 +131,6 @@ CREATE TABLE IF NOT EXISTS confirmations (
 -- running | done | failed, plan: the JSON snapshot, file, model,
 -- prompt_version, cost, error, created_at, finished_at). Everything cascades
 -- with its spot. The web app writes spots, photos and plants and queues a
--- picture; Fern paints it (fern/paint.py).
+-- picture; Fern paints it (fern/paint.py). v15 (#137) adds garden_spots.sun
+-- (full | part | shade, NULL when not said), which the web app writes and
+-- Fern never reads.

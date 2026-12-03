@@ -195,18 +195,19 @@ export function dailyMax(raw: string | undefined): number {
 
 // --- what the routes must be sent ----------------------------------------------
 
-export type SpotPatch = { ok: true; name?: string; description?: string; photoId?: number } | { ok: false; error: string };
+export type SpotPatch = { ok: true; name?: string; description?: string; photoId?: number; sun?: GardenSun | null } | { ok: false; error: string };
 
 /**
  * What POST /api/planner/spots and PATCH /api/planner/spots/[id] may carry,
  * any subset: name (at most 60 characters once trimmed), description (at
- * most 300) and, for PATCH, photoId (the chosen photo). An empty name or
+ * most 300) and, for PATCH, photoId (the chosen photo) and sun (full, part
+ * or shade, how much the spot gets in summer; null for not said). An empty name or
  * description is allowed: a spot saves as it is edited, and the picture
  * route is what insists on them.
  */
 export function spotPatch(body: unknown): SpotPatch {
-  const b = (body && typeof body === "object" ? body : {}) as { name?: unknown; description?: unknown; photoId?: unknown };
-  const out: { ok: true; name?: string; description?: string; photoId?: number } = { ok: true };
+  const b = (body && typeof body === "object" ? body : {}) as { name?: unknown; description?: unknown; photoId?: unknown; sun?: unknown };
+  const out: { ok: true; name?: string; description?: string; photoId?: number; sun?: GardenSun | null } = { ok: true };
   if (b.name !== undefined) {
     if (typeof b.name !== "string") return { ok: false, error: "name must be text" };
     const name = b.name.replace(/\s+/g, " ").trim();
@@ -222,6 +223,10 @@ export function spotPatch(body: unknown): SpotPatch {
   if (b.photoId !== undefined) {
     if (!Number.isInteger(b.photoId) || (b.photoId as number) <= 0) return { ok: false, error: "photoId must be a photo id" };
     out.photoId = b.photoId as number;
+  }
+  if (b.sun !== undefined) {
+    if (b.sun !== null && b.sun !== "full" && b.sun !== "part" && b.sun !== "shade") return { ok: false, error: "sun must be full, part or shade" };
+    out.sun = b.sun;
   }
   return out;
 }

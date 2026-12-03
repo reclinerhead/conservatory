@@ -300,6 +300,17 @@ MIGRATIONS: list[tuple[int, str] | tuple[int, str, str]] = [
         CREATE INDEX garden_pictures_state ON garden_pictures (state, id);
         """,
     ),
+    # v15 (#137): how much sun a planner spot gets in summer, as its owner
+    # says: full (6 hours or more), part (3 to 6) or shade (under 3); NULL when
+    # not said. The web app writes it and checks the plan's plants against it
+    # (web/lib/planner-advice.ts). Fern never reads it, and it is not sent to
+    # the image model.
+    (
+        15,
+        """
+        ALTER TABLE garden_spots ADD COLUMN sun TEXT CHECK (sun IN ('full', 'part', 'shade'));
+        """,
+    ),
 ]
 
 LATEST_VERSION = MIGRATIONS[-1][0] if MIGRATIONS else BASELINE_VERSION

@@ -187,7 +187,7 @@ def test_v7_drops_the_nickname_keeping_every_plant(tmp_path, monkeypatch):
 
 def test_a_fresh_database_has_no_nickname(tmp_path):
     conn = db.connect(tmp_path / "c.db")
-    assert db.current_version(conn) == db.LATEST_VERSION == 14
+    assert db.current_version(conn) == db.LATEST_VERSION == 15
     assert "nickname" not in {r["name"] for r in conn.execute("PRAGMA table_info(specimens)")}
 
 
@@ -369,3 +369,24 @@ def test_a_deleted_check_leaves_its_todos_and_a_deleted_plant_takes_them(tmp_pat
     assert [tuple(r) for r in conn.execute("SELECT specimen_id, health_check_id, finding_index, seen FROM todos")] == [(1, None, 0, "Pebbles")]
     conn.execute("DELETE FROM specimens WHERE id = 1")
     assert conn.execute("SELECT COUNT(*) FROM todos").fetchone()[0] == 0
+
+
+def test_v15_adds_a_spots_sun_over_a_v14_database_and_keeps_its_spots(tmp_path, monkeypatch):
+    steps = db.MIGRATIONS
+    monkeypatch.setattr(db, "MIGRATIONS", [s for s in steps if s[0] <= 14])
+    conn = db.connect(tmp_path / "c.db")
+    assert db.current_version(conn) == 14
+    conn.execute("INSERT INTO garden_spots (id, name, description) VALUES (1, 'Garage side', 'The strip by the wall.')")
+    conn.commit()
+    monkeypatch.setattr(db, "MIGRATIONS", steps)
+    assert db.apply_schema(conn) == db.LATEST_VERSION >= 15
+    # A spot made before the column has no sun said.
+    assert tuple(conn.execute("SELECT name, description, sun FROM garden_spots").fetchone()) == ("Garage side", "The strip by the wall.", None)
+    for sun in ("full", "part", "shade", None):
+        conn.execute("UPDATE garden_spots SET sun = ?", (sun,))
+    try:
+        conn.execute("UPDATE garden_spots SET sun = 'sunny'")
+        raise AssertionError("a sun that is not full, part or shade was accepted")
+    except sqlite3.IntegrityError as err:
+        assert "CHECK" in str(err)
+    assert db.apply_schema(conn) == db.LATEST_VERSION

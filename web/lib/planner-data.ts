@@ -5,10 +5,16 @@
 import type { DatabaseSync } from "node:sqlite";
 import { BASE_PATH } from "./base-path";
 import { thumbPathFor } from "./photos";
+import type { GardenSun } from "./garden-plants";
 import { failureWords, type PlanPlant } from "./planner";
 
 export function hasPlanner(db: DatabaseSync): boolean {
   return db.prepare("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'garden_pictures'").get() !== undefined;
+}
+
+/** Whether garden_spots has its sun column (v15, #137); before it, every spot reads as not said and the route will not write one. */
+export function hasSpotSun(db: DatabaseSync): boolean {
+  return db.prepare("SELECT 1 FROM pragma_table_info('garden_spots') WHERE name = 'sun'").get() !== undefined;
 }
 
 export type SpotChip = { id: number; name: string };
@@ -26,12 +32,14 @@ export type SpotPicture = { id: number; photoId: number | null; createdAt: strin
   | { kind: "failed"; why: string }
   | { kind: "done"; n: number; url: string; thumbUrl: string } // n: its number among the spot's finished pictures, oldest first
 );
-export type Spot = { id: number; name: string; description: string; photoId: number | null; photos: SpotPhoto[]; plants: SpotPlant[]; pictures: SpotPicture[] };
+export type Spot = { id: number; name: string; description: string; photoId: number | null; sun: GardenSun | null; photos: SpotPhoto[]; plants: SpotPlant[]; pictures: SpotPicture[] };
 
 /** One spot whole: its photos oldest first, its plants in the plan's order, its pictures newest first. Null for no such spot. */
 export function readSpot(db: DatabaseSync, id: number): Spot | null {
   if (!hasPlanner(db)) return null;
-  const spot = db.prepare("SELECT id, name, description, photo_id FROM garden_spots WHERE id = ?").get(id) as { id: number; name: string; description: string; photo_id: number | null } | undefined;
+  const spot = db.prepare(`SELECT id, name, description, photo_id, ${hasSpotSun(db) ? "sun" : "NULL AS sun"} FROM garden_spots WHERE id = ?`).get(id) as
+    | { id: number; name: string; description: string; photo_id: number | null; sun: GardenSun | null }
+    | undefined;
   if (!spot) return null;
   const photos = (
     db.prepare("SELECT id, file, width, height, taken_at, uploaded_at FROM garden_photos WHERE spot_id = ? ORDER BY id").all(id) as Array<{
@@ -63,7 +71,7 @@ export function readSpot(db: DatabaseSync, id: number): Spot | null {
     n += 1;
     return { ...base, kind: "done", n, url: `${BASE_PATH}/media/${r.file}`, thumbUrl: `${BASE_PATH}/media/${thumbPathFor(r.file)}` };
   });
-  return { id: spot.id, name: spot.name, description: spot.description, photoId: spot.photo_id, photos, plants, pictures: pictures.reverse() };
+  return { id: spot.id, name: spot.name, description: spot.description, photoId: spot.photo_id, sun: spot.sun, photos, plants, pictures: pictures.reverse() };
 }
 
 /** Whether Fern has, or is about to have, a picture of this spot in hand. */

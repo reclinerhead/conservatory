@@ -8,7 +8,7 @@ import { Term } from "@/components/term";
 import { LeafMark } from "@/components/topbar";
 import { shortDay } from "@/lib/collection";
 import { exifTakenAt } from "@/lib/exif";
-import { gardenPlant, searchGardenPlants } from "@/lib/garden-plants";
+import { gardenPlant, searchGardenPlants, type GardenSun } from "@/lib/garden-plants";
 import {
   factsLine,
   KIND_TERM,
@@ -27,6 +27,7 @@ import {
   sunTerm,
   waitingPhrases,
 } from "@/lib/planner";
+import { concerns, matchedLine, suggestGardenPlants, suggestionReason, SUGGEST_AT_A_TIME, type Concern } from "@/lib/planner-advice";
 import type { Spot, SpotPicture, SpotPlant } from "@/lib/planner-data";
 import { NoRetry, withRetry } from "@/lib/retry";
 import { shrinkToJpeg } from "@/lib/shrink";
@@ -39,6 +40,11 @@ import { shrinkToJpeg } from "@/lib/shrink";
 // first thing filled in. "Paint the picture" only queues a row; Fern paints
 // (fern/paint.py), and the page asks again every few seconds until the
 // picture is there, as the health check does.
+//
+// The advice (#137) is worked out here from the plant list, at once and with
+// no model: a spot's sun, an amber note on a plant that will not like the
+// spot's sun or the household's zone, and "Suggest something". None of it
+// blocks the button or reaches the painting.
 
 export type OwnedSpecies = { scientificName: string; thumbUrl: string | null };
 
@@ -50,6 +56,11 @@ const PHRASE_MS = 3200;
 const TILE_TINTS = ["bg-tile-4", "bg-tile-5", "bg-tile-1", "bg-tile-2", "bg-tile-3"];
 const TEXTAREA = "block w-full resize-y rounded-tile border border-line-2 bg-surface px-4 py-3 text-body text-ink placeholder:text-ink-3 focus:border-line-strong";
 const QUESTION = "font-bold";
+const SUNS: Array<{ value: GardenSun; label: string; hours: string }> = [
+  { value: "full", label: "Full sun", hours: "6 hours or more" },
+  { value: "part", label: "Part sun", hours: "3 to 6 hours" },
+  { value: "shade", label: "Shade", hours: "under 3" },
+];
 
 async function call(path: string, init?: RequestInit): Promise<Record<string, unknown>> {
   const r = await fetch(`${BASE_PATH}${path}`, init);
@@ -60,13 +71,15 @@ async function call(path: string, init?: RequestInit): Promise<Record<string, un
 const sending = (method: string, body: unknown): RequestInit => ({ method, headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
 const words = (err: unknown) => (err instanceof Error ? err.message : "it did not go through");
 
-export function Planner({ spot, owned, enabled, today }: { spot: Spot | null; owned: OwnedSpecies[]; enabled: boolean; today: string }) {
+export function Planner({ spot, owned, enabled, zone, today }: { spot: Spot | null; owned: OwnedSpecies[]; enabled: boolean; zone: string | null; today: string }) {
   const router = useRouter();
   const ids = useId();
   const fileInput = useRef<HTMLInputElement>(null);
   const making = useRef<Promise<number> | null>(null);
   const [name, setName] = useState(spot?.name ?? "");
   const [description, setDescription] = useState(spot?.description ?? "");
+  // Shown from the tap, saved behind it: the notes on the plan's rows follow at once.
+  const [sun, setSun] = useState<GardenSun | null>(spot?.sun ?? null);
   const [photoNote, setPhotoNote] = useState<{ kind: "busy" | "error"; text: string } | null>(null);
   const [planError, setPlanError] = useState<string | null>(null);
   const [sendingPaint, setSendingPaint] = useState(false);
@@ -182,6 +195,19 @@ export function Planner({ spot, owned, enabled, today }: { spot: Spot | null; ow
     }
   }
   const photoFailed = (text: string) => setPhotoNote({ kind: "error", text });
+
+  function chooseSun(next: GardenSun | null) {
+    const was = sun;
+    setSun(next);
+    void edit(
+      (id) => `/api/planner/spots/${id}`,
+      sending("PATCH", { sun: next }),
+      (text) => {
+        setSun(was);
+        setPhotoNote({ kind: "error", text: `Not saved: ${text}` });
+      },
+    );
+  }
 
   async function paint() {
     if (!spot) return;
@@ -318,6 +344,31 @@ export function Planner({ spot, owned, enabled, today }: { spot: Spot | null; ow
             <textarea rows={3} maxLength={MAX_DESCRIPTION} value={description} onChange={(e) => setDescription(e.target.value)} onBlur={leaveText} className={TEXTAREA} />
             <span className="text-meta text-ink-2">Say it the way you&rsquo;d point it out to a neighbour.</span>
           </label>
+
+          <div className="flex flex-col gap-2">
+            <span className={`flex items-baseline justify-between gap-3 ${QUESTION}`}>
+              <span id={`${ids}-sun`}>
+                <Term k="summer-sun">How much sun in summer?</Term>
+              </span>
+              <span className="whitespace-nowrap text-meta font-normal text-ink-2">If you know</span>
+            </span>
+            <div role="group" aria-labelledby={`${ids}-sun`} className="flex flex-wrap gap-2">
+              {SUNS.map((s) => (
+                <button key={s.value} type="button" aria-pressed={sun === s.value} onClick={() => chooseSun(sun === s.value ? null : s.value)} className={`chip ${sun === s.value ? "chip-on" : ""}`}>
+                  {s.label} <span className="font-normal opacity-80">{s.hours}</span>
+                </button>
+              ))}
+            </div>
+            <span className="text-meta text-ink-2">
+              {zone ? (
+                <>
+                  You garden in <Term k="hardiness">zone {zone}</Term>. Plants are checked against both.
+                </>
+              ) : (
+                "Plants are checked against this."
+              )}
+            </span>
+          </div>
         </Step>
 
         <Step n={2} title="What to plant">
@@ -340,6 +391,7 @@ export function Planner({ spot, owned, enabled, today }: { spot: Spot | null; ow
                   key={p.id}
                   plant={p}
                   thumbUrl={ownedThumb(p, owned)}
+                  notes={concerns(p.key ? gardenPlant(p.key) : undefined, sun, zone)}
                   tint={TILE_TINTS[i % TILE_TINTS.length]}
                   first={i === 0}
                   onNote={(note) => void edit((id) => `/api/planner/spots/${id}/plants/${p.id}`, sending("PATCH", { note }), setPlanError)}
@@ -348,6 +400,17 @@ export function Planner({ spot, owned, enabled, today }: { spot: Spot | null; ow
               ))}
             </ul>
           )}
+          <Suggestions
+            key={sun ?? "any"}
+            sun={sun}
+            zone={zone}
+            planKeys={plants.map((p) => p.key)}
+            full={plants.length >= MAX_PLANTS}
+            onAdd={(key) => {
+              setPlanError(null);
+              void edit((id) => `/api/planner/spots/${id}/plants`, sending("POST", { key }), setPlanError);
+            }}
+          />
         </Step>
 
         <Step n={3} title="See it">
@@ -718,7 +781,23 @@ function boldAt(name: string, typed: string): number | null {
  * under it the one optional field, saved when it is left. A plant typed by
  * hand has its name alone.
  */
-function PlanRow({ plant, thumbUrl, tint, first, onNote, onRemove }: { plant: SpotPlant; thumbUrl: string | null; tint: string; first: boolean; onNote: (note: string) => void; onRemove: () => void }) {
+function PlanRow({
+  plant,
+  thumbUrl,
+  notes,
+  tint,
+  first,
+  onNote,
+  onRemove,
+}: {
+  plant: SpotPlant;
+  thumbUrl: string | null;
+  notes: Concern[];
+  tint: string;
+  first: boolean;
+  onNote: (note: string) => void;
+  onRemove: () => void;
+}) {
   const listed = plant.key ? gardenPlant(plant.key) : undefined;
   const [note, setNote] = useState(plant.note ?? "");
   return (
@@ -753,6 +832,30 @@ function PlanRow({ plant, thumbUrl, tint, first, onNote, onRemove }: { plant: Sp
           </div>
         ) : null}
       </div>
+      {/* The heads-up (#137): amber's third meaning. It comes and goes only when the gardener changes the sun or the plan. */}
+      {notes.length > 0 ? (
+        <p className="col-span-2 flex items-start gap-2.5 rounded-[14px] bg-warn px-3.5 py-2.5 text-meta leading-snug text-warn-ink">
+          <svg aria-hidden width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="mt-px flex-none">
+            {notes[0].about === "sun" ? (
+              <>
+                <circle cx="12" cy="12" r="4" />
+                <path d="M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.5 1.5M17.5 17.5L19 19M19 5l-1.5 1.5M6.5 17.5L5 19" />
+              </>
+            ) : (
+              <path d="M12 2v20M3.5 7l17 10M20.5 7l-17 10" />
+            )}
+          </svg>
+          <span>
+            <span className="sr-only">A heads-up about {plant.name}: </span>
+            {notes.map((c, i) => (
+              <span key={c.about}>
+                {i > 0 ? " " : ""}
+                <b>{c.lead}</b> {c.expect}
+              </span>
+            ))}
+          </span>
+        </p>
+      ) : null}
       <input
         type="text"
         value={note}
@@ -765,6 +868,82 @@ function PlanRow({ plant, thumbUrl, tint, first, onNote, onRemove }: { plant: Sp
         className="field col-span-2 w-full"
       />
     </li>
+  );
+}
+
+/**
+ * "Suggest something" (#137): three plants from the list that suit the spot's
+ * sun and the household's zone and are not in the plan, each with its reason
+ * and "Add". The panel opens on the press, under the button. Adding one moves
+ * it into the plan and the next candidate takes its row; "Show three others"
+ * replaces all three; nothing is offered twice. It is remounted when the sun
+ * changes, since what suits the spot has.
+ */
+function Suggestions({ sun, zone, planKeys, full, onAdd }: { sun: GardenSun | null; zone: string | null; planKeys: Array<string | null>; full: boolean; onAdd: (key: string) => void }) {
+  const [shown, setShown] = useState<string[] | null>(null); // null: not asked yet
+  const [seen, setSeen] = useState<string[]>([]);
+
+  function offer(n: number, keep: string[], plan: Array<string | null>) {
+    const next = suggestGardenPlants(sun, zone, plan, seen, n).map((s) => s.plant.key);
+    setShown([...keep, ...next]);
+    setSeen([...seen, ...next]);
+  }
+  const plan = planKeys.flatMap((k) => (k ? (gardenPlant(k) ?? []) : []));
+  const rows = (shown ?? []).flatMap((k) => (planKeys.includes(k) ? [] : (gardenPlant(k) ?? [])));
+  const more = shown !== null && suggestGardenPlants(sun, zone, planKeys, seen, 1).length > 0;
+  const matched = matchedLine(sun, zone);
+
+  return (
+    <div className="flex flex-col gap-3 border-t border-sage pt-4">
+      <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
+        <span className={QUESTION}>Can&rsquo;t think of anything else?</span>
+        <button type="button" aria-expanded={shown !== null} onClick={() => (shown === null ? offer(SUGGEST_AT_A_TIME, [], planKeys) : setShown(null))} className="btn btn-ghost btn-compact">
+          Suggest something
+        </button>
+      </div>
+      {shown !== null ? (
+        <div className="flex flex-col rounded-[14px] bg-sage p-4">
+          <p className="pb-2">
+            <b>{rows.length === SUGGEST_AT_A_TIME ? "Three that suit this spot" : "Plants that suit this spot"}</b>
+            {matched ? <span className="ml-2 text-meta text-ink-2">{matched}</span> : null}
+          </p>
+          <ul>
+            {rows.map((p) => (
+              <li key={p.key} className="flex items-center gap-3 border-t border-sage-2 py-3">
+                <div className="min-w-0 flex-1">
+                  <div className="font-bold">
+                    {p.common} <span className="sp font-normal">{p.scientific}</span>
+                  </div>
+                  <div className="text-meta text-ink-2">{suggestionReason(p, plan)}</div>
+                </div>
+                <button
+                  type="button"
+                  disabled={full}
+                  aria-label={`Add ${p.common} to the plan`}
+                  onClick={() => {
+                    onAdd(p.key);
+                    offer(
+                      1,
+                      (shown ?? []).filter((k) => k !== p.key),
+                      [...planKeys, p.key],
+                    );
+                  }}
+                  className="btn btn-soft btn-compact flex-none bg-surface"
+                >
+                  Add
+                </button>
+              </li>
+            ))}
+          </ul>
+          {rows.length === 0 ? <p className="border-t border-sage-2 py-3 text-meta text-ink-2">That is everything on the list that suits this spot.</p> : null}
+          <div className="border-t border-sage-2 pt-3">
+            <button type="button" disabled={!more} onClick={() => offer(SUGGEST_AT_A_TIME, [], planKeys)} className="btn btn-ghost btn-compact">
+              Show three others
+            </button>
+          </div>
+        </div>
+      ) : null}
+    </div>
   );
 }
 
