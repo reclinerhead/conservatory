@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { Planner, type OwnedSpecies } from "@/components/planner";
 import { withReadDb } from "@/lib/jobs";
+import { parseZone } from "@/lib/planner-advice";
 import { readSpot, readSpots, type Spot, type SpotChip } from "@/lib/planner-data";
 import { careModelConfigured, speciesList } from "@/lib/species";
 
@@ -14,7 +15,8 @@ import { careModelConfigured, speciesList } from "@/lib/species";
 // link and a reload stays put. With no spot named, the first one A to Z is
 // open; with none at all, an empty new one. ?k= carries the component's key
 // across the moment a new spot gets its id, so the form is not remounted
-// under the person's hands.
+// under the person's hands. The household's zone is Fern's variable, read
+// from the environment both units share, for the planner's advice (#137).
 export const dynamic = "force-dynamic";
 
 export const metadata = { title: "Garden planner · The Conservatory" };
@@ -60,7 +62,7 @@ export default async function PlannerPage({ searchParams }: { searchParams: Prom
           </Link>
         </nav>
       </div>
-      <Planner key={k ?? String(spot?.id ?? "new")} spot={spot} owned={owned} enabled={careModelConfigured()} today={today} />
+      <Planner key={k ?? String(spot?.id ?? "new")} spot={spot} owned={owned} enabled={careModelConfigured()} zone={parseZone(process.env["CONSERVATORY_ZONE"])} today={today} />
     </main>
   );
 }

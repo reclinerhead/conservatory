@@ -354,7 +354,7 @@ def test_v14_adds_the_planners_tables_over_a_v13_database_and_everything_goes_wi
     def cols(table):
         return {r["name"] for r in conn.execute(f"PRAGMA table_info({table})")}
 
-    assert cols("garden_spots") == {"id", "name", "description", "photo_id", "created_at"}
+    assert cols("garden_spots") - {"sun"} == {"id", "name", "description", "photo_id", "created_at"}  # sun is v15's
     assert cols("garden_photos") == {"id", "spot_id", "file", "width", "height", "taken_at", "uploaded_at"}
     assert cols("garden_plants") == {"id", "spot_id", "plant_key", "name", "note", "position"}
     assert cols("garden_pictures") == {"id", "spot_id", "photo_id", "state", "plan", "file", "model", "prompt_version", "cost", "error", "created_at", "finished_at"}

@@ -208,6 +208,11 @@ describe("what the routes take", () => {
     expect(spotPatch({ name: 3 }).ok).toBe(false);
     expect(spotPatch({ photoId: "5" }).ok).toBe(false);
     expect(spotPatch({ photoId: 0 }).ok).toBe(false);
+    expect(spotPatch({ sun: "sunny" })).toEqual({ ok: false, error: "sun must be full, part or shade" });
+  });
+  it("takes how much sun the spot gets, and null to clear it", () => {
+    expect(spotPatch({ sun: "part" })).toEqual({ ok: true, sun: "part" });
+    expect(spotPatch({ sun: null })).toEqual({ ok: true, sun: null });
   });
   it("adds a plant from the list by its key, under its common name", () => {
     expect(plantRequest({ key: "zinnia" })).toEqual({ ok: true, key: "zinnia", name: "Zinnia" });

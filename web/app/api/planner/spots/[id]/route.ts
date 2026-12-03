@@ -1,6 +1,8 @@
 // PATCH /api/planner/spots/:id: save a spot as it is edited (#136): name,
-// description, photoId (the chosen photo, one of the spot's own), any subset.
-// 400 for a bad body or a photo that is not this spot's, 404 for no such spot.
+// description, photoId (the chosen photo, one of the spot's own), sun (full,
+// part or shade; null for not said, #137), any subset. 400 for a bad body or
+// a photo that is not this spot's, 404 for no such spot, 503 for sun before
+// Fern has added its column (v15).
 //
 // DELETE, same path: the spot goes with its photos, its plan and its
 // pictures, rows and files. 409 while Fern is painting one of its pictures,
@@ -8,7 +10,7 @@
 
 import { openReadWrite } from "@/lib/db";
 import { spotPatch } from "@/lib/planner";
-import { hasPlanner, pictureInFlight } from "@/lib/planner-data";
+import { hasPlanner, hasSpotSun, pictureInFlight } from "@/lib/planner-data";
 import { removeStored } from "@/lib/storage";
 
 export const dynamic = "force-dynamic";
@@ -35,6 +37,8 @@ export async function PATCH(req: Request, ctx: { params: Promise<{ id: string }>
     if (body.photoId !== undefined && !db.prepare("SELECT 1 FROM garden_photos WHERE id = ? AND spot_id = ?").get(body.photoId, id)) {
       return Response.json({ error: "That photo is not one of this spot's." }, { status: 400 });
     }
+    if (body.sun !== undefined && !hasSpotSun(db)) return Response.json({ error: "Fern has not set up the planner's advice yet; restart Fern." }, { status: 503 });
+    if (body.sun !== undefined) db.prepare("UPDATE garden_spots SET sun = ? WHERE id = ?").run(body.sun, id);
     if (body.name !== undefined) db.prepare("UPDATE garden_spots SET name = ? WHERE id = ?").run(body.name, id);
     if (body.description !== undefined) db.prepare("UPDATE garden_spots SET description = ? WHERE id = ?").run(body.description, id);
     if (body.photoId !== undefined) db.prepare("UPDATE garden_spots SET photo_id = ? WHERE id = ?").run(body.photoId, id);

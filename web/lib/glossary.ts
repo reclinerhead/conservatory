@@ -151,6 +151,10 @@ export const GLOSSARY = {
     term: "part sun",
     text: "Three to six hours of direct sun a day, often morning sun with shade in the afternoon. Many plants sold for part sun or part shade do well in it. Plants that want full sun will grow here but flower less.",
   },
+  "summer-sun": {
+    term: "how much sun",
+    text: "Count the hours the sun shines straight onto the bed on a clear day in June or July, when the trees are in leaf. Look in the morning, at midday and in late afternoon, and add up the stretches. Bright light under a tree or beside a north wall is shade, however light it looks.",
+  },
   shade: {
     term: "shade",
     text: "Under three hours of direct sun a day: the north side of a house, or under a tree. Shade plants are grown as much for their leaves as their flowers. In full sun their leaves can scorch.",
